@@ -26,8 +26,11 @@
 
 .side-memo-note {
 	position: absolute;
-	right: 12px;
-	width: calc(var(--side-memo-margin, 260px) - 24px);
+	/* gap = space between the note and the right edge of the pane */
+	right: var(--side-memo-gap, 40px);
+	width: calc(
+		var(--side-memo-margin, 260px) - var(--side-memo-gap, 40px) - 12px
+	);
 	box-sizing: border-box;
 	pointer-events: auto;
 	font-size: 0.78em;

@@ -22,6 +22,7 @@ import { RangeSetBuilder } from "@codemirror/state";
 
 interface SideMemoSettings {
 	marginWidth: number; // px reserved on the right
+	rightGap: number; // px gap between the note and the right edge of the pane
 	showMarker: boolean; // show a small marker where a memo was written
 	marker: string; // the marker glyph
 	enableInCode: boolean; // allow ((memo)) inside code blocks (in comments)
@@ -29,6 +30,7 @@ interface SideMemoSettings {
 
 const DEFAULT_SETTINGS: SideMemoSettings = {
 	marginWidth: 260,
+	rightGap: 40,
 	showMarker: true,
 	marker: "🔖",
 	enableInCode: true,
@@ -331,6 +333,7 @@ export default class SideMemoPlugin extends Plugin {
 
 	onunload() {
 		document.body.style.removeProperty("--side-memo-margin");
+		document.body.style.removeProperty("--side-memo-gap");
 	}
 
 	async loadSettings() {
@@ -354,6 +357,10 @@ export default class SideMemoPlugin extends Plugin {
 		document.body.style.setProperty(
 			"--side-memo-margin",
 			`${this.settings.marginWidth}px`
+		);
+		document.body.style.setProperty(
+			"--side-memo-gap",
+			`${this.settings.rightGap}px`
 		);
 	}
 
@@ -390,6 +397,20 @@ class SideMemoSettingTab extends PluginSettingTab {
 					.setDynamicTooltip()
 					.onChange(async (v) => {
 						this.plugin.settings.marginWidth = v;
+						await this.plugin.saveSettings();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName("右端の余白")
+			.setDesc("付箋と画面の右端との間にあける余白 (px)。")
+			.addSlider((s) =>
+				s
+					.setLimits(0, 160, 4)
+					.setValue(this.plugin.settings.rightGap)
+					.setDynamicTooltip()
+					.onChange(async (v) => {
+						this.plugin.settings.rightGap = v;
 						await this.plugin.saveSettings();
 					})
 			);
