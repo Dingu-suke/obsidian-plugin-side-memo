@@ -1,0 +1,65 @@
+/* Side Memo — floating right-margin notes */
+
+/* Reserve space on the right so body text never runs under the notes. */
+.cm-editor.has-side-memo .cm-content,
+.markdown-preview-view.has-side-memo .markdown-preview-sizer {
+	padding-right: var(--side-memo-margin, 260px);
+}
+
+/* Make sure the editor is a positioning context for the overlay layer. */
+.cm-editor.has-side-memo {
+	position: relative;
+}
+
+/* The overlay layer lives inside the (position:relative) editor element and
+   tracks the viewport; notes are positioned within it on scroll. */
+.side-memo-layer {
+	position: absolute;
+	top: 0;
+	right: 0;
+	width: var(--side-memo-margin, 260px);
+	height: 100%;
+	pointer-events: none;
+	overflow: hidden;
+	z-index: 5;
+}
+
+.side-memo-note {
+	position: absolute;
+	right: 12px;
+	width: calc(var(--side-memo-margin, 260px) - 24px);
+	box-sizing: border-box;
+	pointer-events: auto;
+	font-size: 0.78em;
+	line-height: 1.45;
+	color: var(--text-muted);
+	background: var(--background-secondary);
+	border-left: 3px solid var(--color-accent, var(--interactive-accent, #888));
+	border-radius: 5px;
+	padding: 5px 9px;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+	white-space: normal;
+	word-break: break-word;
+}
+
+/* The little marker left in the body where a memo was written. */
+.side-memo-marker {
+	color: var(--text-faint);
+	font-size: 0.7em;
+	vertical-align: super;
+	cursor: default;
+	user-select: none;
+}
+
+/* ---- Reading view ---- */
+.side-memo-inline {
+	position: relative;
+}
+
+.side-memo-note-reading {
+	position: absolute;
+	left: 100%;
+	top: -0.2em;
+	margin-left: 14px;
+	display: block;
+}

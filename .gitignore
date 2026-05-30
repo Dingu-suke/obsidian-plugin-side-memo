@@ -1,0 +1,22 @@
+# 依存パッケージ（このリポジトリでは ../obsidian-gyazo-upload へのシンボリック
+# リンクになっているため、末尾スラッシュなしでリンク・ディレクトリ両方を無視）
+node_modules
+
+# プラグインの実行時設定（個人設定を含むため）
+data.json
+
+# OS / エディタ
+.DS_Store
+*.log
+.vscode/
+
+# ビルド一時ファイル
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 注意:
+#   main.js は main.ts からビルドして生成されますが、
+#   Obsidianプラグインの慣例として、配布用に main.js / manifest.json /
+#   styles.css はリポジトリに含めます（.gitignore しません）。
