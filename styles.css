@@ -1,7 +1,6 @@
 /* Side Memo — floating right-margin notes */
 
-/* Reserve space on the right so body text never runs under the notes. */
-.cm-editor.has-side-memo .cm-content,
+/* Reading view: reserve space on the right so notes don't overlap text. */
 .markdown-preview-view.has-side-memo .markdown-preview-sizer {
 	padding-right: var(--side-memo-margin, 260px);
 }
@@ -11,14 +10,11 @@
 	position: relative;
 }
 
-/* The overlay layer lives inside the (position:relative) editor element and
-   tracks the viewport; notes are positioned within it on scroll. */
+/* The overlay layer spans the editor; notes are positioned (left/top) by JS
+   into the empty space readable-line-length leaves to the right of the text. */
 .side-memo-layer {
 	position: absolute;
-	top: 0;
-	right: 0;
-	width: var(--side-memo-margin, 260px);
-	height: 100%;
+	inset: 0;
 	pointer-events: none;
 	overflow: hidden;
 	z-index: 5;
@@ -26,11 +22,7 @@
 
 .side-memo-note {
 	position: absolute;
-	/* gap = space between the note and the right edge of the pane */
-	right: var(--side-memo-gap, 40px);
-	width: calc(
-		var(--side-memo-margin, 260px) - var(--side-memo-gap, 40px) - 12px
-	);
+	/* left + width are set in JS, anchored to the text column's right edge */
 	box-sizing: border-box;
 	pointer-events: auto;
 	font-size: 0.78em;
@@ -43,6 +35,100 @@
 	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
 	white-space: normal;
 	word-break: break-word;
+	transition: width 0.12s ease, box-shadow 0.12s ease;
+}
+
+/* ---- Compact mode: not enough room beside the text ----
+   The note collapses to a thin, STATIONARY tab near the text. Hovering it
+   reveals a separate popover (.side-memo-pop) pinned to the pane's right edge.
+   Because the tab (the hover trigger) never moves, there is no flicker. */
+/* The marker icon shown inside the collapsed tab. Hidden until compact. */
+.side-memo-tabicon {
+	display: none;
+}
+
+.side-memo-layer.is-compact .side-memo-note {
+	/* Roughly a 1:√2 (height:width) rectangle — easy to hover, not intrusive. */
+	height: 28px;
+	width: 40px;
+	padding: 0;
+	overflow: hidden;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+/* In a tab, hide the long text and show just the marker icon. */
+.side-memo-layer.is-compact .side-memo-text {
+	display: none;
+}
+
+.side-memo-layer.is-compact .side-memo-tabicon {
+	display: block;
+	font-size: 14px;
+	line-height: 1;
+}
+
+/* The hover popover. left/right/width/top are set in JS (right edge pinned to
+   the page edge). Hidden until the tab is hovered. Non-interactive so it can
+   never steal hover from the tab. */
+.side-memo-pop {
+	position: absolute;
+	box-sizing: border-box;
+	pointer-events: none;
+	font-size: 0.78em;
+	line-height: 1.45;
+	color: var(--text-muted);
+	background: var(--background-secondary);
+	border-left: 3px solid var(--color-accent, var(--interactive-accent, #888));
+	border-radius: 5px;
+	padding: 5px 9px;
+	box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+	white-space: normal;
+	word-break: break-word;
+	z-index: 20;
+	/* Hidden but present, so it can animate open on hover. Slides in a little
+	   from the right edge while fading in. */
+	opacity: 0;
+	visibility: hidden;
+	transform: translateX(12px);
+	transform-origin: right center;
+	transition: opacity 0.15s ease-out, transform 0.15s ease-out,
+		visibility 0s linear 0.15s;
+}
+
+.side-memo-pop.is-visible {
+	opacity: 1;
+	visibility: visible;
+	transform: none;
+	transition: opacity 0.15s ease-out, transform 0.15s ease-out,
+		visibility 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.side-memo-pop {
+		transition: none;
+		transform: none;
+	}
+}
+
+/* ---- Per-type accent colours (left bar of the note / popover) ---- */
+.side-memo-note.type-warn,
+.side-memo-pop.type-warn {
+	border-left-color: var(--color-red, #e5534b);
+}
+.side-memo-note.type-question,
+.side-memo-pop.type-question {
+	border-left-color: var(--color-purple, #a371f7);
+}
+.side-memo-note.type-info,
+.side-memo-pop.type-info {
+	border-left-color: var(--color-green, #4caf50);
+}
+.side-memo-note.type-plus,
+.side-memo-pop.type-plus {
+	border-left-color: var(--color-cyan, #39bcc9);
 }
 
 /* The little marker left in the body where a memo was written. */
