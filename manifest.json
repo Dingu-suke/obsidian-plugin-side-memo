@@ -1,7 +1,7 @@
 {
 	"id": "obsidian-side-memo",
 	"name": "Side Memo",
-	"version": "0.5.4",
+	"version": "0.7.1",
 	"minAppVersion": "1.0.0",
 	"description": "本文中に ((メモ)) と書くと、その行の右余白に付箋のようにメモを表示します。ライブプレビュー・読書ビュー両対応。コードの流れを止めずにチョイメモを残せます。",
 	"author": "Dingu-suke",

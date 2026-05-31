@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-side-memo",
-	"version": "0.5.4",
+	"version": "0.7.1",
 	"description": "Margin memo for Obsidian: ((memo)) floats into the right margin.",
 	"main": "main.js",
 	"scripts": {

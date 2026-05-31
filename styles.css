@@ -42,15 +42,32 @@
    The note collapses to a thin, STATIONARY tab near the text. Hovering it
    reveals a separate popover (.side-memo-pop) pinned to the pane's right edge.
    Because the tab (the hover trigger) never moves, there is no flicker. */
+/* The marker icon shown inside the collapsed tab. Hidden until compact. */
+.side-memo-tabicon {
+	display: none;
+}
+
 .side-memo-layer.is-compact .side-memo-note {
 	/* Roughly a 1:√2 (height:width) rectangle — easy to hover, not intrusive. */
 	height: 28px;
 	width: 40px;
 	padding: 0;
 	overflow: hidden;
-	white-space: nowrap;
-	color: transparent;
 	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+/* In a tab, hide the long text and show just the marker icon. */
+.side-memo-layer.is-compact .side-memo-text {
+	display: none;
+}
+
+.side-memo-layer.is-compact .side-memo-tabicon {
+	display: block;
+	font-size: 14px;
+	line-height: 1;
 }
 
 /* The hover popover. left/right/width/top are set in JS (right edge pinned to
@@ -58,7 +75,6 @@
    never steal hover from the tab. */
 .side-memo-pop {
 	position: absolute;
-	display: none;
 	box-sizing: border-box;
 	pointer-events: none;
 	font-size: 0.78em;
@@ -72,10 +88,47 @@
 	white-space: normal;
 	word-break: break-word;
 	z-index: 20;
+	/* Hidden but present, so it can animate open on hover. Slides in a little
+	   from the right edge while fading in. */
+	opacity: 0;
+	visibility: hidden;
+	transform: translateX(12px);
+	transform-origin: right center;
+	transition: opacity 0.15s ease-out, transform 0.15s ease-out,
+		visibility 0s linear 0.15s;
 }
 
 .side-memo-pop.is-visible {
-	display: block;
+	opacity: 1;
+	visibility: visible;
+	transform: none;
+	transition: opacity 0.15s ease-out, transform 0.15s ease-out,
+		visibility 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.side-memo-pop {
+		transition: none;
+		transform: none;
+	}
+}
+
+/* ---- Per-type accent colours (left bar of the note / popover) ---- */
+.side-memo-note.type-warn,
+.side-memo-pop.type-warn {
+	border-left-color: var(--color-red, #e5534b);
+}
+.side-memo-note.type-question,
+.side-memo-pop.type-question {
+	border-left-color: var(--color-purple, #a371f7);
+}
+.side-memo-note.type-info,
+.side-memo-pop.type-info {
+	border-left-color: var(--color-green, #4caf50);
+}
+.side-memo-note.type-plus,
+.side-memo-pop.type-plus {
+	border-left-color: var(--color-cyan, #39bcc9);
 }
 
 /* The little marker left in the body where a memo was written. */

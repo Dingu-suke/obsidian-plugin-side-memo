@@ -56,22 +56,56 @@ interface Memo {
 	to: number;
 	text: string;
 	offsetLines: number; // vertical nudge in line-heights (+down / -up)
+	icon: string; // marker glyph for this memo
+	typeCls: string; // type class (default | warn | question | info)
 }
+
+// A leading single-char prefix selects the memo type (icon + colour).
+// + / - are reserved for the offset, so types use ! ? *.
+const TYPE_MAP: Record<string, { icon: string; cls: string }> = {
+	"!": { icon: "⚠️", cls: "warn" },
+	"?": { icon: "❓", cls: "question" },
+	"*": { icon: "✨", cls: "info" },
+	"+": { icon: "+α", cls: "plus" },
+};
 
 // Matches ((memo text)). Non-greedy so it stops at the first closing )).
 const MEMO_RE = /\(\((.+?)\)\)/g;
 
 // A leading +N / -N inside the memo is a vertical offset, not content.
 const OFFSET_RE = /^([+-]\d+)\s+([\s\S]+)$/;
+// A leading ! ? * + (followed by a space) selects the type. The offset is
+// parsed first, so a "+" here is always followed by a space (never a digit).
+const TYPE_RE = /^([!?*+])\s+([\s\S]+)$/;
 
-// Split the raw inner text into { offsetLines, text }.
-function parseInner(inner: string): { offsetLines: number; text: string } {
-	const trimmed = inner.trim();
+interface ParsedMemo {
+	offsetLines: number;
+	text: string;
+	icon: string;
+	typeCls: string;
+}
+
+// Split the raw inner text into offset, type and the remaining content.
+function parseInner(inner: string): ParsedMemo {
+	let trimmed = inner.trim();
+	let offsetLines = 0;
+
 	const om = trimmed.match(OFFSET_RE);
 	if (om) {
-		return { offsetLines: parseInt(om[1], 10), text: om[2].trim() };
+		offsetLines = parseInt(om[1], 10);
+		trimmed = om[2].trim();
 	}
-	return { offsetLines: 0, text: trimmed };
+
+	let icon = SETTINGS.marker;
+	let typeCls = "default";
+	const tm = trimmed.match(TYPE_RE);
+	if (tm && TYPE_MAP[tm[1]]) {
+		icon = TYPE_MAP[tm[1]].icon;
+		typeCls = TYPE_MAP[tm[1]].cls;
+		trimmed = tm[2].trim();
+	}
+
+	return { offsetLines, text: trimmed, icon, typeCls };
 }
 
 // Scan one line of text for ((memo)) matches. When checkInlineCode is true we
@@ -91,13 +125,15 @@ function scanLine(
 			const ticks = (before.match(/`/g) || []).length;
 			if (ticks % 2 === 1) continue; // inside inline code
 		}
-		const { offsetLines, text: content } = parseInner(m[1]);
+		const { offsetLines, text: content, icon, typeCls } = parseInner(m[1]);
 		if (!content) continue;
 		out.push({
 			from: lineFrom + idx,
 			to: lineFrom + idx + m[0].length,
 			text: content,
 			offsetLines,
+			icon,
+			typeCls,
 		});
 	}
 }
@@ -136,13 +172,16 @@ function findMemos(view: EditorView): Memo[] {
  * ------------------------------------------------------------------ */
 
 class MarkerWidget extends WidgetType {
-	eq(): boolean {
-		return true;
+	constructor(private icon: string, private typeCls: string) {
+		super();
+	}
+	eq(other: MarkerWidget): boolean {
+		return other.icon === this.icon && other.typeCls === this.typeCls;
 	}
 	toDOM(): HTMLElement {
 		const span = document.createElement("span");
-		span.className = "side-memo-marker";
-		if (SETTINGS.showMarker) span.textContent = SETTINGS.marker;
+		span.className = `side-memo-marker type-${this.typeCls}`;
+		if (SETTINGS.showMarker) span.textContent = this.icon;
 		return span;
 	}
 	ignoreEvent(): boolean {
@@ -161,7 +200,9 @@ function buildDecorations(view: EditorView, memos: Memo[]): DecorationSet {
 		builder.add(
 			memo.from,
 			memo.to,
-			Decoration.replace({ widget: new MarkerWidget() })
+			Decoration.replace({
+				widget: new MarkerWidget(memo.icon, memo.typeCls),
+			})
 		);
 	}
 	return builder.finish();
@@ -220,12 +261,23 @@ class SideMemoView implements PluginValue {
 		this.noteEls = [];
 		this.popEls = [];
 		this.memos.forEach((memo) => {
-			const el = this.layer.createDiv({ cls: "side-memo-note" });
-			el.setText(memo.text);
+			const el = this.layer.createDiv({
+				cls: `side-memo-note type-${memo.typeCls}`,
+			});
+			// Full text (shown inline / non-compact) ...
+			el.createSpan({ cls: "side-memo-text", text: memo.text });
+			// ... and the marker icon shown when collapsed to a tab, matching
+			// the icon left in the body so the two read as the same memo.
+			el.createSpan({
+				cls: "side-memo-tabicon",
+				text: memo.icon,
+			});
 			// A separate, page-edge popover shown on hover in compact mode.
 			// It is the *tab* (el) that is the stationary hover trigger, so
 			// showing the popover never moves the trigger -> no flicker.
-			const pop = this.layer.createDiv({ cls: "side-memo-pop" });
+			const pop = this.layer.createDiv({
+				cls: `side-memo-pop type-${memo.typeCls}`,
+			});
 			pop.setText(memo.text);
 			el.addEventListener("mouseenter", () =>
 				pop.addClass("is-visible")
@@ -373,7 +425,7 @@ function readingViewProcessor(
 		let m: RegExpExecArray | null;
 		const re = /\(\((.+?)\)\)/g;
 		while ((m = re.exec(value)) !== null) {
-			const { text: content } = parseInner(m[1]);
+			const { text: content, icon, typeCls } = parseInner(m[1]);
 			if (!content) continue;
 			found = true;
 			frag.appendChild(document.createTextNode(value.slice(last, m.index)));
@@ -382,12 +434,12 @@ function readingViewProcessor(
 			wrap.className = "side-memo-inline";
 
 			const marker = document.createElement("span");
-			marker.className = "side-memo-marker";
-			if (SETTINGS.showMarker) marker.textContent = SETTINGS.marker;
+			marker.className = `side-memo-marker type-${typeCls}`;
+			if (SETTINGS.showMarker) marker.textContent = icon;
 			wrap.appendChild(marker);
 
 			const aside = document.createElement("span");
-			aside.className = "side-memo-note side-memo-note-reading";
+			aside.className = `side-memo-note side-memo-note-reading type-${typeCls}`;
 			aside.textContent = content;
 			wrap.appendChild(aside);
 
